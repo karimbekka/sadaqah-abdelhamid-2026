@@ -1,0 +1,51 @@
+name: Build Sadaqah Abdelhamid APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract Android Project
+        run: unzip -o sadaqah_abdelhamid_android_apk.zip -d .
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+
+      - name: Bundle Offline Tailwind & Adhan MP3 Files
+        run: |
+          mkdir -p app/src/main/assets/www app/src/main/res/raw
+          curl -fsSL "https://cdn.tailwindcss.com/3.4.17" -o app/src/main/assets/www/tailwind.js
+          curl -fsSL "https://cdn.aladhan.com/audio/adhans/a9.mp3" -o app/src/main/res/raw/adhan_alafasy.mp3 || true
+          curl -fsSL "https://cdn.aladhan.com/audio/adhans/a4.mp3" -o app/src/main/res/raw/adhan_makkah.mp3 || true
+          curl -fsSL "https://cdn.aladhan.com/audio/adhans/a11-mansour-al-zahrani.mp3" -o app/src/main/res/raw/adhan_zahrani.mp3 || true
+          curl -fsSL "https://cdn.aladhan.com/audio/adhans/a1.mp3" -o app/src/main/res/raw/adhan_nafees.mp3 || true
+          curl -fsSL "https://islamdownload.net/wp-content/uploads-by-id/123801/fajr_128_44.mp3" -o app/src/main/res/raw/adhan_fajr.mp3 || true
+          ls -lh app/src/main/assets/www/tailwind.js app/src/main/res/raw/
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Rename APK to SadaqahAbdelhamid.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk SadaqahAbdelhamid.apk
+
+      - name: Upload SadaqahAbdelhamid.apk Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SadaqahAbdelhamid-APK
+          path: SadaqahAbdelhamid.apk
+          retention-days: 90
